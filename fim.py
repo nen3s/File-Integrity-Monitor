@@ -1,6 +1,14 @@
 import hashlib
 from pathlib import Path
 import json
+import argparse
+
+parser = argparse.ArgumentParser(description="File Integrity Monitor")
+parser.add_argument("folder", help="Folder to monitor")
+parser.add_argument("--init", action="store_true", help="Create baseline")
+parser.add_argument("--check", action="store_true", help="Check for changes")
+args = parser.parse_args()
+
 
 def compute_file_hash(file_path: Path) -> str:
     h = hashlib.sha256()
@@ -47,13 +55,21 @@ def check(folder: Path):
     for file in deleted:
         print(f"File {file} has been deleted.")
         
-folder = Path("tests")
+folder = Path(args.folder)
+baseline = Path("baseline.json")
 
-baseline_file = Path("baseline.json")
-
-if baseline_file.exists():
-    print("Baseline already exists.")
+if args.init:
+    if baseline.exists():
+     parser.error("Baseline file already exists. Use --check to check for changes.")
+    else:  
+     baseline_create(folder)
+     print("Baseline created.")
+elif args.check:
+    if baseline.exists():
+      check(folder)
+    else:
+      parser.error("Baseline file not found.")
 else:
-    baseline_create(folder)
+     parser.error("Please specify either --init or --check.")
 
     
